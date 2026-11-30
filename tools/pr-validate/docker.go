@@ -35,6 +35,7 @@ func dockerComposeConfig() Config {
 			"docker.io/confluentinc/cp-zookeeper":                true,
 			"docker.io/curlimages/curl":                          true,
 			"docker.io/jenkins/inbound-agent":                    true,
+			"docker.io/mailhog/mailhog":                          true,
 			"docker.io/nicolasdorier/nbxplorer":                  true,
 			"docker.io/prom/statsd-exporter":                     true,
 			"docker.io/rudderlabs/rudder-server":                 true,

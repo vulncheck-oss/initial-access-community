@@ -104,6 +104,104 @@ var (
 	total_failures    = 0
 )
 
+// targetDirs returns the package of every target-<cve> directory in the entry: "" for the entry root,
+// otherwise the sub-package directory that holds it (crushftp for cve-x/crushftp/target-cve-x).
+func targetDirs(files []string, cveLower string) []string {
+	var pkgs []string
+	for _, file := range files {
+		parts := strings.Split(file, "/")
+		for i := 1; i < len(parts); i++ {
+			if parts[i] != dockerPrefix+cveLower || i != len(parts)-1 {
+				continue
+			}
+			pkg := strings.Join(parts[1:i], "/")
+			if !slices.Contains(pkgs, pkg) {
+				pkgs = append(pkgs, pkg)
+			}
+		}
+	}
+
+	return pkgs
+}
+
+// normalizeName lowercases s and drops everything but letters and digits.
+func normalizeName(s string) string {
+	var b strings.Builder
+	for _, r := range strings.ToLower(s) {
+		if (r >= 'a' && r <= 'z') || (r >= '0' && r <= '9') {
+			b.WriteRune(r)
+		}
+	}
+
+	return b.String()
+}
+
+// targetOwnedBy reports whether the target directory of package pkg belongs to artifact. A target at the
+// entry root, or any target of a single-artifact entry, belongs to every artifact. A sub-package target
+// belongs to the artifact whose vendor or product names the sub-package (crushftp -> CrushFTP).
+func targetOwnedBy(entry Entry, artifact Artifact, pkg string) bool {
+	if pkg == "" || len(entry.Artifacts) == 1 {
+		return true
+	}
+	dir := normalizeName(pkg[strings.LastIndex(pkg, "/")+1:])
+	if dir == "" {
+		return false
+	}
+	for _, name := range append([]string{artifact.Vendor}, artifact.Product...) {
+		n := normalizeName(name)
+		if n == "" {
+			continue
+		}
+		if n == dir || (len(n) >= 4 && strings.Contains(dir, n)) || (len(dir) >= 4 && strings.Contains(n, dir)) {
+			return true
+		}
+	}
+
+	return false
+}
+
+// checkTargetDocker compares an artifact's targetDocker flag with the entry's target-<cve> directories.
+// Like checkFilePresence, a sub-package target satisfies a sibling's expected-present flag, but it only
+// contradicts an expected-absent flag for the artifact that owns it, so one sub-package of a
+// multi-artifact entry can ship a target while its siblings do not.
+func checkTargetDocker(files []string, entry Entry, artifact Artifact, isChain bool) bool {
+	cveLower := strings.ToLower(entry.CVE)
+	pkgs := targetDirs(files, cveLower)
+	var msg string
+	switch {
+	case artifact.TargetDocker && len(pkgs) == 0:
+		msg = fmt.Sprintf("%s - has docker marked as true but `%s/%s%s` was not found", entry.CVE, cveLower, dockerPrefix, cveLower)
+	case !artifact.TargetDocker:
+		for _, pkg := range pkgs {
+			if targetOwnedBy(entry, artifact, pkg) {
+				msg = fmt.Sprintf("%s - has docker marked as false but `%s/%s%s%s` was found", entry.CVE, cveLower, pkgPrefix(pkg), dockerPrefix, cveLower)
+
+				break
+			}
+		}
+	}
+	if msg == "" {
+		return true
+	}
+	if isChain {
+		log.Printf("WARN: %s, but is in a chain", msg)
+
+		return true
+	}
+	log.Printf("ERROR: %s (artifact %q)", msg, artifact.ArtifactName)
+
+	return false
+}
+
+// pkgPrefix is pkg with a trailing slash, or "" for the entry root.
+func pkgPrefix(pkg string) string {
+	if pkg == "" {
+		return ""
+	}
+
+	return pkg + "/"
+}
+
 func checkFilePresence(files []string, entry Entry, isChain bool, settingValue bool, fileMatch FileMatch) bool {
 	matched := false
 	matchedTopLevel := false
@@ -174,21 +272,27 @@ func main() {
 	flag.StringVar(&flagSIDPolicy, "sid-policy", "", "path to the SID policy JSON (.sid.json); empty resolves to <dir>/../.sid.json")
 
 	skiplist := map[string]string{
-		"CVE-2021-44228": "Multitarget CVE does not map cleanly to predictable paths",
-		"CVE-2023-29300": "CVE Changed",
-		"CVE-2023-4220":  "Docker references external CVE",
-		"CVE-2024-2961":  "Unclean chain",
-		"CVE-2025-31161": "CVE Changed",
-		"CVE-2026-1470":  "Matches CVE-2025-68613",
-		"CVE-2025-47813": "Chain",
-		"CVE-2026-29053": "Chain",
-		"CVE-2026-50656": "CPP Exploit",
-		"CVE-2026-60137": "Chain",
-		"CVE-2026-63520": "Chain",
-		"CVE-2026-81578": "Chain",
-		"CVE-2026-67279": "Chain",
-		"CVE-2026-83549": "Chain",
-		"CVE-2026-73696": "Chain",
+		"CVE-2021-44228":  "Multitarget CVE does not map cleanly to predictable paths",
+		"CVE-2023-29300":  "CVE Changed",
+		"CVE-2023-4220":   "Docker references external CVE",
+		"CVE-2024-2961":   "Unclean chain",
+		"CVE-2025-31161":  "CVE Changed",
+		"CVE-2026-1470":   "Matches CVE-2025-68613",
+		"CVE-2025-47813":  "Chain",
+		"CVE-2026-29053":  "Chain",
+		"CVE-2026-50656":  "CPP Exploit",
+		"CVE-2026-60137":  "Chain",
+		"CVE-2026-63520":  "Chain",
+		"CVE-2026-81578":  "Chain",
+		"CVE-2026-67279":  "Chain",
+		"CVE-2026-83549":  "Chain",
+		"CVE-2026-73696":  "Chain",
+		"CVE-2020-9376":   "Chain",
+		"CVE-2023-50224":  "Chain",
+		"CVE-2018-6000":   "Chain",
+		"CVE-2023-5142":   "Chain",
+		"CVE-2026-136547": "Chain",
+		"CVE-2018-11714":  "Chain",
 	}
 	flag.Parse()
 
@@ -365,34 +469,8 @@ func lintEntryFrontmatter(dir, entryID string) int {
 			failed++
 		}
 
-		matched = false
-		for _, file := range files {
-			if strings.Contains(file, fmt.Sprintf("%s/", cveLower)) {
-				if strings.Contains(file, fmt.Sprintf("%s%s", dockerPrefix, cveLower)) {
-					matched = true
-				}
-			}
-		}
-
-		if artifact.TargetDocker {
-			if !matched {
-				if isChain {
-					log.Printf("WARN: %s - has docker marked as true but `%s/%s%s` was not found, but is in a chain", entry.CVE, cveLower, dockerPrefix, cveLower)
-				} else {
-					log.Printf("ERROR: %s - has docker marked as true but `%s/%s%s` was not found", entry.CVE, cveLower, dockerPrefix, cveLower)
-					failed++
-				}
-			}
-		} else {
-			if matched {
-				if isChain {
-					log.Printf("WARN: %s - has docker marked as false but `%s/%s%s` was found, but is in a chain", entry.CVE, cveLower, dockerPrefix, cveLower)
-				} else {
-
-					log.Printf("ERROR: %s - has docker marked as false but `%s/%s%s` was found", entry.CVE, cveLower, dockerPrefix, cveLower)
-					failed++
-				}
-			}
+		if !checkTargetDocker(files, entry, artifact, isChain) {
+			failed++
 		}
 
 		if len(artifact.GoogleQueries) != 0 {
