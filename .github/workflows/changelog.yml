@@ -1,11 +1,11 @@
 name: Update Changelog
 
 on:
-  push:
-    branches:
-      - main
-    paths:
-      - 'feed/*/README.md'
+  # Runs once the SID bot is done, so both do not push on the same sync.
+  workflow_run:
+    workflows: ["Reassign Rule SIDs"]
+    types: [completed]
+    branches: [main]
   workflow_dispatch:
 
 permissions:
@@ -48,7 +48,7 @@ jobs:
             exit 0
           fi
           git commit -m "ci: update the changelog [skip ci]"
-          # The SID bot pushes on the same sync, so rebase and retry on a rejected push.
+          # The metadata bot can still push on the same sync, so rebase and retry on a rejected push.
           for attempt in 1 2 3 4 5; do
             if git push origin main; then
               exit 0
