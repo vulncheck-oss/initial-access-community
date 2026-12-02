@@ -37,25 +37,23 @@ jobs:
       - name: Regenerate CHANGELOG.md
         run: python .github/scripts/update_changelog.py
 
-      - name: Commit and push
+      - name: Regenerate and push CHANGELOG.md
         run: |
           set -euo pipefail
           git config user.name  "github-actions[bot]"
           git config user.email "github-actions[bot]@users.noreply.github.com"
-          git add CHANGELOG.md
-          if git diff --cached --quiet; then
-            echo "no changelog change to commit"
-            exit 0
-          fi
-          git commit -m "ci: update the changelog [skip ci]"
-          # The metadata bot can still push on the same sync, so rebase and retry on a rejected push.
-          for attempt in 1 2 3 4 5; do
-            if git push origin main; then
+          for attempt in 1 2 3; do
+            git fetch origin main
+            git reset --hard origin/main
+            python .github/scripts/update_changelog.py
+            git add CHANGELOG.md
+            if git diff --cached --quiet; then
+              echo "changelog already up to date"
               exit 0
             fi
-            git fetch origin main
-            git rebase origin/main
-            sleep $((RANDOM % 5 + 2))
+            git commit -m "ci: update the changelog [skip ci]"
+            git push origin main && exit 0
+            echo "push rejected (attempt $attempt); regenerating on latest main"
           done
-          echo "::error::push failed after 5 attempts"
+          echo "::error::push failed after 3 attempts"
           exit 1
