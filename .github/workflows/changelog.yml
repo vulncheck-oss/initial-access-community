@@ -34,9 +34,6 @@ jobs:
         with:
           python-version: '3.12'
 
-      - name: Regenerate CHANGELOG.md
-        run: python .github/scripts/update_changelog.py
-
       - name: Regenerate and push CHANGELOG.md
         run: |
           set -euo pipefail
