@@ -10,6 +10,7 @@ import sys
 from pathlib import Path
 
 ENTRY = re.compile(r"^feed/(cve-\d{4}-\d+)/README\.md$")
+NAME = re.compile(r"^\s*artifactName:\s*(.+)$")
 HEADER = "# Changelog\n\nEntries added to the feed, by release date. Newest first.\n"
 
 
@@ -33,10 +34,11 @@ def added_entries():
 
 
 def title(entry):
-    """Return the README H1 of the entry without its leading CVE id."""
+    """Return the artifactName of the entry, from the README frontmatter."""
     for line in Path("feed", entry, "README.md").read_text(encoding="utf-8").splitlines():
-        if line.startswith("# "):
-            return re.sub(r"^CVE-\d{4}-\d+\s*[-:]?\s*", "", line[2:].strip())
+        match = NAME.match(line)
+        if match:
+            return match.group(1).strip().strip("\"'")
     return ""
 
 

@@ -61,7 +61,7 @@ Entries added to the feed, by release date. Newest first.
 ## 2026-09-22
 
 - [CVE-2021-21315](feed/cve-2021-21315): systeminformation Command Injection
-- [CVE-2022-33891](feed/cve-2022-33891): Notes
+- [CVE-2022-33891](feed/cve-2022-33891): Apache Spark UI Unauthenticated Command Injection
 - [CVE-2025-14847](feed/cve-2025-14847): MongoDB Inc MongoDB Unauthenticated Memory Read
 - [CVE-2025-54068](feed/cve-2025-54068): Livewire Unmarshalling RCE
 - [CVE-2025-60021](feed/cve-2025-60021): Apache bRPC pprof Heap Command Injection via extra_options
@@ -71,12 +71,12 @@ Entries added to the feed, by release date. Newest first.
 - [CVE-2026-1470](feed/cve-2026-1470): n8n Unsafe Workflow Expression Sandbox Bypass RCE
 - [CVE-2026-16723](feed/cve-2026-16723): Fastjson 1.2.83 AutoType SSRF to RCE
 - [CVE-2026-20253](feed/cve-2026-20253): Splunk PostgreSQL Sidecar Service Pre-Auth RCE
-- [CVE-2026-21902](feed/cve-2026-21902): Notes
+- [CVE-2026-21902](feed/cve-2026-21902): Juniper Junos OS Evolved (PTX) Unauthenticated RCE
 - [CVE-2026-23744](feed/cve-2026-23744): MCPJam Inspector Unauthenticated Remote Code Execution
-- [CVE-2026-25939](feed/cve-2026-25939): FUXA Unauthenticated Remote Arbitrary Scheduler Write
+- [CVE-2026-25939](feed/cve-2026-25939): FUXA Scheduler Authorization Bypass Arbitrary Scheduler Write
 - [CVE-2026-27944](feed/cve-2026-27944): Nginx UI Unauthenticated Server Backup File Disclosure
 - [CVE-2026-27966](feed/cve-2026-27966): Langflow CSV Agent allow_dangerous_code RCE
-- [CVE-2026-31816](feed/cve-2026-31816): Budibase Authentication Bypass
+- [CVE-2026-31816](feed/cve-2026-31816): Budibase Authentication Bypass via Webhook Path Pattern
 - [CVE-2026-33032](feed/cve-2026-33032): Nginx UI MCP Authentication Bypass Pre-Auth RCE
 - [CVE-2026-34197](feed/cve-2026-34197): Apache ActiveMQ Jolokia Authenticated RCE
 - [CVE-2026-39987](feed/cve-2026-39987): CoreWeave Marimo Unauthenticated Terminal Websocket RCE
@@ -86,7 +86,7 @@ Entries added to the feed, by release date. Newest first.
 - [CVE-2026-48939](feed/cve-2026-48939): iCagenda Joomla Extension Unauthenticated Arbitrary File Upload to RCE
 - [CVE-2026-5027](feed/cve-2026-5027): Langflow Upload Path Traversal Arbitrary File Write RCE
 - [CVE-2026-60105](feed/cve-2026-60105): Monsta FTP Unauthenticated SSRF via IPv4-Mapped IPv6 Blocklist Bypass
-- [CVE-2026-63030](feed/cve-2026-63030): WordPress Core REST Batch-Confusion Pre-Auth RCE (wp2shell)
+- [CVE-2026-63030](feed/cve-2026-63030): WordPress Core REST Batch-Route Confusion Pre-Auth RCE
 - [CVE-2026-63077](feed/cve-2026-63077): JetBrains TeamCity Agent Polling XStream Deserialization Unauthenticated RCE
 - [CVE-2026-66066](feed/cve-2026-66066): Ruby On Rails KindaRails2Shell Active Storage File Read To RCE
 - [CVE-2026-72898](feed/cve-2026-72898): Metabase Password Reset Unauthenticated SQL Injection to Remote Code Execution
