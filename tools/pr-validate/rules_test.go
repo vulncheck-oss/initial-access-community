@@ -235,6 +235,8 @@ func Test_formatRuleDiagnostic(t *testing.T) {
 func Test_parityDiagnostics(t *testing.T) {
 	suri := vcRule(suricataHeader, `http.uri; content:"/a"; startswith;`)
 	snort := vcRule(snortHeader, `content:"/a"; depth:2; http_uri;`)
+	suriOther := strings.Replace(vcRule(suricataHeader, `http.uri; content:"/b"; startswith;`), attemptMsg, successMsg, 1)
+	snortOther := strings.Replace(vcRule(snortHeader, `content:"/b"; depth:2; http_uri;`), attemptMsg, successMsg, 1)
 	tests := []struct {
 		name  string
 		suri  string
@@ -245,7 +247,14 @@ func Test_parityDiagnostics(t *testing.T) {
 		{"different msg", suri, strings.Replace(snort, "Command Injection Attempt", "RCE Attempt", 1), 1},
 		{"different classtype", suri, strings.Replace(snort, "web-application-attack", "misc-attack", 1), 1},
 		{"different flowbits", vcRule(suricataHeader, `http.uri; content:"/a"; startswith;`, "flowbits:set,vc-cve-2026-0001;"), snort, 1},
-		{"different rule count", suri, snort + snort, 1},
+		// Different rule counts: Suricata may carry extra rules, Snort may not.
+		{"suricata has an extra rule", suri + suriOther, snort, 0},
+		{"snort matches the second suricata rule", suriOther + suri, snort, 0},
+		{"snort has more rules than suricata", suri, snort + snortOther, 1},
+		{"snort rule has no suricata msg match", suri + suriOther, strings.Replace(snort, "Command Injection Attempt", "RCE Attempt", 1), 1},
+		{"matched snort rule has a different classtype", suri + suriOther, strings.Replace(snort, "web-application-attack", "misc-attack", 1), 1},
+		{"matched snort rule has different flowbits", vcRule(suricataHeader, `http.uri; content:"/a"; startswith;`, "flowbits:set,vc-cve-2026-0001;") + suriOther, snort, 1},
+		{"each suricata rule matches one snort rule", suri + suriOther + suriOther, snort + snort, 1},
 		{
 			// style-rules §4: a Suricata-only feature forgives any divergence.
 			"a suricata-only base64 feature is forgiven",

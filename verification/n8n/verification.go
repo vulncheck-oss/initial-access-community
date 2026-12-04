@@ -15,7 +15,7 @@ import (
 )
 
 func DoValidateTarget(conf *config.Config) bool {
-	resp, body, ok := protocol.HTTPGetCache(conf.GenerateURL("/"))
+	resp, body, ok := protocol.HTTPGetCache(conf.GenerateURL(""))
 	if !ok || resp.StatusCode != http.StatusOK {
 		return false
 	}
@@ -46,7 +46,7 @@ func DoCheckVersion(conf *config.Config, constraint string) exploit.VersionCheck
 		return exploit.NotVulnerable
 	}
 
-	url := conf.GenerateURL("/")
+	url := conf.GenerateURL("")
 	resp, body, ok = protocol.HTTPGetCache(url)
 	if !ok {
 		return exploit.Unknown
@@ -114,7 +114,7 @@ func DoLogin(conf *config.Config, email, password string) (string, bool) {
 	cookies := protocol.ParseCookies(resp)
 	if resp.StatusCode != 200 || !strings.Contains(cookies, "n8n-auth=eyJ") {
 		output.PrintError("Failed to get a valid cookie")
-		output.PrintfDebug("DoLogin failed: resp=%#v body=%q", resp, body)
+		output.PrintfDebug("DoLogin failed: resp=%#v body='%s'", resp, body)
 
 		return "", false
 	}

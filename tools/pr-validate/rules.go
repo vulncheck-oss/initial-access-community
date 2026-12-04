@@ -14,6 +14,7 @@ import (
 
 	"github.com/adrg/frontmatter"
 	"github.com/zeroSteiner/idsrule"
+	"github.com/zeroSteiner/idsrule/cst"
 	"github.com/zeroSteiner/idsrule/diag"
 	"github.com/zeroSteiner/idsrule/source"
 )
@@ -248,11 +249,13 @@ func lintRuleParity(dir, upperID string, files []string) int {
 }
 
 // parityDiagnostics compares a Suricata rule file with its Snort twin and
-// returns a finding for each way they diverge (style-rules §4): a different
-// rule count, or a per-index difference in msg, classtype or flowbits actions.
-// The pair is rule-for-rule equivalent by design, differing only in engine
-// syntax, so a divergence is a bug in one file that is invisible without
-// diffing them. Findings anchor in the Suricata file.
+// returns a finding for each way they diverge (style-rules §4). When the files
+// hold the same number of rules they are rule-for-rule equivalent by design,
+// differing only in engine syntax, so a per-index difference in msg, classtype
+// or flowbits actions is a bug in one file that is invisible without diffing
+// them. When the counts differ, Suricata may carry rules Snort lacks, but not
+// the reverse: see subsetParityDiagnostics. Findings anchor in the Suricata
+// file.
 func parityDiagnostics(suriPath, snortPath string) ([]idsrule.Diagnostic, error) {
 	suriSrc, err := os.ReadFile(suriPath)
 	if err != nil {
@@ -275,18 +278,13 @@ func parityDiagnostics(suriPath, snortPath string) ([]idsrule.Diagnostic, error)
 	b := diag.Builder{File: suriPath, Lines: suriTree.Lines()}
 	suri, snort := suriTree.Rules(), snortTree.Rules()
 
-	var out []idsrule.Diagnostic
+	// Twins with different rule counts have no rule-for-rule pairing, so the
+	// Suricata file must be a superset of the Snort one instead.
 	if len(suri) != len(snort) {
-		span := source.Span{}
-		if len(suri) > 0 {
-			span = suri[0].Header.Span()
-		}
-		out = append(out, b.New(RuleParity, idsrule.SeverityError, span,
-			"%s has %d rule(s) but %s has %d; every rule is written for both engines",
-			filepath.Base(suriPath), len(suri), filepath.Base(snortPath), len(snort)))
-
-		return out, nil
+		return subsetParityDiagnostics(b, suriPath, snortPath, suri, snort), nil
 	}
+
+	var out []idsrule.Diagnostic
 	for i := range suri {
 		s, n := suri[i], snort[i]
 		span := s.Header.Span()
@@ -310,6 +308,60 @@ func parityDiagnostics(suriPath, snortPath string) ([]idsrule.Diagnostic, error)
 	}
 
 	return out, nil
+}
+
+// subsetParityDiagnostics checks twins whose rule counts differ. The Snort
+// file must hold fewer rules than the Suricata file, and every Snort rule must
+// have a Suricata rule with the same msg, classtype and flowbits actions.
+// Rules pair by msg, not by sid, because placeholder sids (sid:1, sid:2, ...)
+// are numbered per file and do not line up once one file has extra rules. Each
+// Suricata rule pairs with at most one Snort rule.
+func subsetParityDiagnostics(b diag.Builder, suriPath, snortPath string, suri, snort []*cst.Rule) []idsrule.Diagnostic {
+	fileSpan := source.Span{}
+	if len(suri) > 0 {
+		fileSpan = suri[0].Header.Span()
+	}
+	if len(snort) > len(suri) {
+		return []idsrule.Diagnostic{b.New(RuleParity, idsrule.SeverityError, fileSpan,
+			"%s has %d rule(s) but %s has %d; the Snort file may only omit rules, never add them",
+			filepath.Base(suriPath), len(suri), filepath.Base(snortPath), len(snort))}
+	}
+
+	var out []idsrule.Diagnostic
+	used := make([]bool, len(suri))
+	for i, n := range snort {
+		nMsg, _ := ruleMsg(n)
+		j := -1
+		for k, s := range suri {
+			if m, _ := ruleMsg(s); !used[k] && m == nMsg {
+				j = k
+
+				break
+			}
+		}
+		if j < 0 {
+			out = append(out, b.New(RuleParity, idsrule.SeverityError, fileSpan,
+				"snort rule %d (msg %q) has no suricata rule with the same msg", i+1, nMsg))
+
+			continue
+		}
+		used[j] = true
+		s := suri[j]
+		span := s.Header.Span()
+		if _, o := ruleMsg(s); o != nil {
+			span = o.Span()
+		}
+		if sc, nc := ruleClasstypes(s), ruleClasstypes(n); !slices.Equal(sc, nc) {
+			out = append(out, b.New(RuleParity, idsrule.SeverityError, span,
+				"suricata rule %d / snort rule %d classtype differs across engines: suricata %v, snort %v", j+1, i+1, sc, nc))
+		}
+		if sf, nf := ruleFlowbitActions(s), ruleFlowbitActions(n); !slices.Equal(sf, nf) {
+			out = append(out, b.New(RuleParity, idsrule.SeverityError, span,
+				"suricata rule %d / snort rule %d flowbits actions differ across engines: suricata %v, snort %v", j+1, i+1, sf, nf))
+		}
+	}
+
+	return out
 }
 
 // loadRuleEntryInfo reads what the entry-level rule checks need from the

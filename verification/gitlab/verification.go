@@ -1,6 +1,8 @@
 package main
 
 import (
+	"crypto/sha256"
+	"encoding/hex"
 	"net/http"
 	"regexp"
 	"slices"
@@ -109,6 +111,38 @@ func ExtractManifestHash(body string) (string, bool) {
 	return matches[1], true
 }
 
+// GitLab 19.5 ships an Rspack manifest next to the webpack one, and 19.6.0 ships only the Rspack
+// one. That manifest carries no compilation hash, so the third fingerprint part of an Rspack-only
+// build is a digest of the manifest itself. The file is about 200KB, so it is read whole.
+const (
+	rspackManifestPath = "/assets/webpack/manifest.rspack.json"
+	rspackDigestLength = 20
+)
+
+// RspackManifestDigest reduces an Rspack asset manifest to the fingerprint part the table keys on:
+// the first 20 hex characters of its SHA-256, the same width as a webpack compilation hash.
+func RspackManifestDigest(body string) string {
+	sum := sha256.Sum256([]byte(body))
+
+	return hex.EncodeToString(sum[:])[:rspackDigestLength]
+}
+
+// DoGetRspackManifestDigest returns the digest of the Rspack asset manifest the target serves.
+func DoGetRspackManifestDigest(conf *config.Config) (string, bool) {
+	resp, body, ok := protocol.HTTPSendAndRecv("GET", conf.GenerateURL(rspackManifestPath), "")
+	if !ok {
+		return "", false
+	}
+
+	if resp.StatusCode != http.StatusOK || !strings.Contains(body, `"assetsByChunkName"`) {
+		output.PrintfDebug("The Rspack asset manifest is not readable: HTTP %d", resp.StatusCode)
+
+		return "", false
+	}
+
+	return RspackManifestDigest(body), true
+}
+
 // DoGetManifestHash returns the webpack compilation hash the target serves.
 func DoGetManifestHash(conf *config.Config) (string, bool) {
 	url := conf.GenerateURL(manifestPath)
@@ -152,6 +186,7 @@ type Fingerprint struct {
 }
 
 // Key layout: <main_chunk>|<runtime_bundle>|<manifest_hash>. Every key carries all 3 parts; a release missing any of them is skipped rather than keyed on the rest.
+// For a build that ships no webpack manifest (19.6.0 onward) the third part is RspackManifestDigest of manifest.rspack.json.
 var ChunkVersions = map[string]string{
 	"main.4ac97235.chunk.js|runtime.74e3202f.bundle.js|3c6bb9c7df8acc18d0d7": "11.0.0,11.0.1",                                                          // CE
 	"main.1e3ae156.chunk.js|runtime.a0d5f4cd.bundle.js|e714554e56ca340231be": "11.0.0,11.0.1",                                                          // EE
@@ -1139,6 +1174,10 @@ var ChunkVersions = map[string]string{
 	"main.a40d929d.chunk.js|runtime.2e2a7b6e.bundle.js|4a0604ce2f0fef861a8e": "19.4.0",                                                                 // CE
 	"main.f1a51bb2.chunk.js|runtime.c09514ff.bundle.js|d54e81b4cb9a7e430a23": "19.4.0",                                                                 // EE
 	"main.9b4c0f6f.chunk.js|runtime.4b5612fa.bundle.js|bc71e0b5f069a4e1a22b": "19.4.2",                                                                 // CE
+	"main.928d5ea2.chunk.js|runtime.d768783b.bundle.js|878c57fc73a1b5423ad0": "19.4.8,19.4.10",                                                         // CE
+	"main.02b8bf31.chunk.js|runtime.ea79027a.bundle.js|fccabf2639352ca73bfd": "19.5.6,19.5.8",                                                          // CE
+	"main.2ef51941.chunk.js|runtime.badd6bdb.bundle.js|2c034b322f28b187c9bb": "19.6.0,19.6.1",                                                          // CE, Rspack manifest digest
+	"main.2cc39dab.chunk.js|runtime.a6b6266b.bundle.js|06bd7765c782de0c794c": "19.6.0,19.6.1",                                                          // EE, Rspack manifest digest
 }
 
 func (f Fingerprint) parts() []string {
@@ -1188,6 +1227,9 @@ func DoGetFingerprint(conf *config.Config) (Fingerprint, bool) {
 
 	if mh, ok := DoGetManifestHash(conf); ok {
 		fingerprint.ManifestHash = mh
+	} else if digest, ok := DoGetRspackManifestDigest(conf); ok {
+		// Only builds without a webpack manifest are keyed on the Rspack one.
+		fingerprint.ManifestHash = digest
 	}
 
 	if fingerprint.Empty() {

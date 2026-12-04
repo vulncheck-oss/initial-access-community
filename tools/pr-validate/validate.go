@@ -272,27 +272,41 @@ func main() {
 	flag.StringVar(&flagSIDPolicy, "sid-policy", "", "path to the SID policy JSON (.sid.json); empty resolves to <dir>/../.sid.json")
 
 	skiplist := map[string]string{
-		"CVE-2021-44228":  "Multitarget CVE does not map cleanly to predictable paths",
-		"CVE-2023-29300":  "CVE Changed",
-		"CVE-2023-4220":   "Docker references external CVE",
-		"CVE-2024-2961":   "Unclean chain",
-		"CVE-2025-31161":  "CVE Changed",
-		"CVE-2026-1470":   "Matches CVE-2025-68613",
-		"CVE-2025-47813":  "Chain",
-		"CVE-2026-29053":  "Chain",
-		"CVE-2026-50656":  "CPP Exploit",
-		"CVE-2026-60137":  "Chain",
-		"CVE-2026-63520":  "Chain",
-		"CVE-2026-81578":  "Chain",
-		"CVE-2026-67279":  "Chain",
-		"CVE-2026-83549":  "Chain",
-		"CVE-2026-73696":  "Chain",
-		"CVE-2020-9376":   "Chain",
-		"CVE-2023-50224":  "Chain",
-		"CVE-2018-6000":   "Chain",
-		"CVE-2023-5142":   "Chain",
+		"CVE-2021-44228": "Multitarget CVE does not map cleanly to predictable paths",
+		"CVE-2023-29300": "CVE Changed",
+		"CVE-2023-4220":  "Docker references external CVE",
+		"CVE-2024-2961":  "Unclean chain",
+		"CVE-2025-31161": "CVE Changed",
+		"CVE-2026-1470":  "Matches CVE-2025-68613",
+		"CVE-2025-47813": "Chain",
+		"CVE-2026-29053": "Chain",
+		"CVE-2026-50656": "CPP Exploit",
+		"CVE-2026-60137": "Chain",
+		"CVE-2026-63520": "Chain",
+		"CVE-2026-81578": "Chain",
+		"CVE-2026-67279": "Chain",
+		"CVE-2026-83549": "Chain",
+		"CVE-2026-73696": "Chain",
+		"CVE-2020-9376":  "Chain",
+		"CVE-2023-50224": "Chain",
+		"CVE-2018-6000":  "Chain",
+		"CVE-2023-5142":  "Chain",
+		"CVE-2020-24579": "Chain",
+		"CVE-2018-7034":  "Chain",
+		"CVE-2019-19822": "Chain",
+		"CVE-2019-19823": "Chain",
+		"CVE-2019-19143": "Chain",
+		"CVE-2020-25078": "Chain",
 		"CVE-2026-136547": "Chain",
 		"CVE-2018-11714":  "Chain",
+		"CVE-2015-20131":  "Chain",
+		"CVE-2019-18371": "Chain",
+		"CVE-2017-20292": "Chain",
+		"CVE-2023-3450":   "Chain",
+		"CVE-2025-56110":  "Chain",
+		"CVE-2020-8863":  "Chain",
+		"CVE-2019-20213": "Chain",
+		"CVE-2022-27642":  "Chain",
 	}
 	flag.Parse()
 
@@ -363,6 +377,11 @@ func main() {
 		total_failures += lintRules(flagDirectory, dirEntry.Name())
 		total_failures += lintPcap(flagDirectory, dirEntry.Name())
 		total_failures += lintGoMod(flagDirectory, dirEntry.Name())
+		total_failures += lintGoModContent(flagDirectory, dirEntry.Name())
+		total_failures += lintStructure(flagDirectory, dirEntry.Name())
+		total_failures += lintReadme(flagDirectory, dirEntry.Name())
+		total_failures += lintStyle(flagDirectory, dirEntry.Name())
+		total_failures += lintHygiene(flagDirectory, dirEntry.Name())
 		total_failures += lintShellEvidence(flagDirectory, dirEntry.Name())
 		total_failures += lintRuleMatch(flagDirectory, dirEntry.Name())
 	}
