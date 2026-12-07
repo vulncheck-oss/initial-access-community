@@ -2,6 +2,13 @@
 
 Entries added to the feed, by release date. Newest first.
 
+## 2026-12-07
+
+- [CVE-2026-109618](feed/cve-2026-109618): PHP RFC1867 Multipart Upload Progress OOM State Corruption Unauthenticated RCE
+- [CVE-2026-109619](feed/cve-2026-109619): PHP Session Upload Progress Stale Global State Unauthenticated RCE
+- [CVE-2026-114713](feed/cve-2026-114713): UnrealIRCd Labeled-response Label Tag CRLF Injection to Server Command Execution
+- [CVE-2026-124010](feed/cve-2026-124010): Copeland XWEB EVO xwconsole.cgi Unauthenticated Root Command Execution
+
 ## 2026-11-30
 
 - [CVE-2026-21654](feed/cve-2026-21654): Johnson Controls Frick Quantum HD data.php getHistoricalTrending Unauthenticated OS Command Injection to Remote Code Execution
