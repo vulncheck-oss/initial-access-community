@@ -39,6 +39,7 @@ type Artifact struct {
 	SnortRule              bool     `json:"snortRule"              yaml:"snortRule"`
 	Yara                   bool     `json:"yara"                   yaml:"yara"`
 	NmapScript             bool     `json:"nmapScript"             yaml:"nmapScript"`
+	NucleiTemplate         bool     `json:"nucleiTemplate"         yaml:"nucleiTemplate"`
 	Zeroday                bool     `json:"zeroday"                yaml:"zeroday"`
 	TargetService          string   `json:"targetService"          yaml:"targetService"`
 	TargetEncryptedComms   string   `json:"targetEncryptedComms"   yaml:"targetEncryptedComms"`
@@ -95,6 +96,8 @@ type FileMatch struct {
 }
 
 var (
+	nseFileMatch      = FileMatch{"nmap script", "", []string{`.nse`}}
+	nucleiFileMatch   = FileMatch{"nuclei template", "", []string{`.nuclei.yaml`}}
 	sigmaFileMatch    = FileMatch{"sigma", "", []string{`.sigma.yml`}}
 	snortFileMatch    = FileMatch{"snort", "", []string{`.snort.rule`}}
 	suricataFileMatch = FileMatch{"suricata", "", []string{`.suricata.rule`}}
@@ -272,40 +275,40 @@ func main() {
 	flag.StringVar(&flagSIDPolicy, "sid-policy", "", "path to the SID policy JSON (.sid.json); empty resolves to <dir>/../.sid.json")
 
 	skiplist := map[string]string{
-		"CVE-2021-44228": "Multitarget CVE does not map cleanly to predictable paths",
-		"CVE-2023-29300": "CVE Changed",
-		"CVE-2023-4220":  "Docker references external CVE",
-		"CVE-2024-2961":  "Unclean chain",
-		"CVE-2025-31161": "CVE Changed",
-		"CVE-2026-1470":  "Matches CVE-2025-68613",
-		"CVE-2025-47813": "Chain",
-		"CVE-2026-29053": "Chain",
-		"CVE-2026-50656": "CPP Exploit",
-		"CVE-2026-60137": "Chain",
-		"CVE-2026-63520": "Chain",
-		"CVE-2026-81578": "Chain",
-		"CVE-2026-67279": "Chain",
-		"CVE-2026-83549": "Chain",
-		"CVE-2026-73696": "Chain",
-		"CVE-2020-9376":  "Chain",
-		"CVE-2023-50224": "Chain",
-		"CVE-2018-6000":  "Chain",
-		"CVE-2023-5142":  "Chain",
-		"CVE-2020-24579": "Chain",
-		"CVE-2018-7034":  "Chain",
-		"CVE-2019-19822": "Chain",
-		"CVE-2019-19823": "Chain",
-		"CVE-2019-19143": "Chain",
-		"CVE-2020-25078": "Chain",
+		"CVE-2021-44228":  "Multitarget CVE does not map cleanly to predictable paths",
+		"CVE-2023-29300":  "CVE Changed",
+		"CVE-2023-4220":   "Docker references external CVE",
+		"CVE-2024-2961":   "Unclean chain",
+		"CVE-2025-31161":  "CVE Changed",
+		"CVE-2026-1470":   "Matches CVE-2025-68613",
+		"CVE-2025-47813":  "Chain",
+		"CVE-2026-29053":  "Chain",
+		"CVE-2026-50656":  "CPP Exploit",
+		"CVE-2026-60137":  "Chain",
+		"CVE-2026-63520":  "Chain",
+		"CVE-2026-81578":  "Chain",
+		"CVE-2026-67279":  "Chain",
+		"CVE-2026-83549":  "Chain",
+		"CVE-2026-73696":  "Chain",
+		"CVE-2020-9376":   "Chain",
+		"CVE-2023-50224":  "Chain",
+		"CVE-2018-6000":   "Chain",
+		"CVE-2023-5142":   "Chain",
+		"CVE-2020-24579":  "Chain",
+		"CVE-2018-7034":   "Chain",
+		"CVE-2019-19822":  "Chain",
+		"CVE-2019-19823":  "Chain",
+		"CVE-2019-19143":  "Chain",
+		"CVE-2020-25078":  "Chain",
 		"CVE-2026-136547": "Chain",
 		"CVE-2018-11714":  "Chain",
 		"CVE-2015-20131":  "Chain",
-		"CVE-2019-18371": "Chain",
-		"CVE-2017-20292": "Chain",
+		"CVE-2019-18371":  "Chain",
+		"CVE-2017-20292":  "Chain",
 		"CVE-2023-3450":   "Chain",
 		"CVE-2025-56110":  "Chain",
-		"CVE-2020-8863":  "Chain",
-		"CVE-2019-20213": "Chain",
+		"CVE-2020-8863":   "Chain",
+		"CVE-2019-20213":  "Chain",
 		"CVE-2022-27642":  "Chain",
 	}
 	flag.Parse()
@@ -472,6 +475,12 @@ func lintEntryFrontmatter(dir, entryID string) int {
 			}
 		}
 
+		if !checkFilePresence(files, entry, isChain, artifact.NmapScript, nseFileMatch) {
+			failed++
+		}
+		if !checkFilePresence(files, entry, isChain, artifact.NucleiTemplate, nucleiFileMatch) {
+			failed++
+		}
 		if !checkFilePresence(files, entry, isChain, artifact.SigmaRule, sigmaFileMatch) {
 			failed++
 		}

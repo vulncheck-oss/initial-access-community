@@ -1,6 +1,6 @@
 # pr-validate
 
-The pull request validator for feed entries. It checks each entry's README frontmatter against its files, the target `docker-compose.yml`, the pcaps, the `go.mod` module path, the entry's structure, README, code style and file hygiene, the IDS rule files and, for reverse-shell exploits, the evidence that a shell was caught. This document covers the structure, hygiene, README and style checks, the rule files and the shell evidence.
+The pull request validator for feed entries. It checks each entry's README frontmatter against its files, the target `docker-compose.yml` (of the entry root and of every module subfolder), the pcaps, the `go.mod` module path, the entry's structure, README, code style and file hygiene, the IDS rule files and, for reverse-shell exploits, the evidence that a shell was caught. This document covers the structure, hygiene, README and style checks, the rule files and the shell evidence.
 
 `.github/workflows/pr-gate.yml` runs it on every entry a PR touches, inside the ia-feed-builder image, which has Suricata and Snort:
 
@@ -163,7 +163,7 @@ Policy:
 | `vc-reference-cve` | error | the msg's CVE has a `reference:cve,CVE-…`, and cve references are well formed |
 | `vc-classtype` | error | classtype present and allowed (§11, plus `targeted-activity`) |
 | `vc-classtype-admin` | warning | `attempted-admin`/`successful-admin` must be privilege escalation (§11) |
-| `vc-flow-established` | error | every rule tracks an established flow (`flow:...,established`) |
+| `vc-flow-established` | error | every rule tracks an established flow (`flow:...,established`); a `udp` rule may give only a direction (`flow:to_server`), since its first datagram is never established |
 | `vc-flowbits-name` | error | flowbits are named `vc-cve-YYYY-NNNNN`, optionally with a `-stage` suffix (§1) |
 | `vc-flowbits-unset` | error | a tested flowbit is set in the same file (§1) |
 | `vc-success-impact` | error | Success rules end their metadata with `impact successful-exploitation`, and only they carry it (§5) |
@@ -182,7 +182,7 @@ Policy:
 | `vc-pcre-trailing` | error | a pcre does not end in `.*`, `.+`, a quantified class such as `[^&]*`, or `$` (§13) |
 | `vc-pcre-fixed-string` | error | a fixed string is a content, not a pcre (§13) |
 | `vc-pcre-dotstar` | warning | prefer a bounded class to `.*` or `.+` (§15) |
-| `vc-nocase-case-sensitive` | warning | no `nocase` on HTTP methods or the URI path (§17) |
+| `vc-nocase-case-sensitive` | warning | no `nocase` on HTTP methods (§17) |
 | `vc-uri-path-anchor` | warning | the URI path (the first `http.uri` content, when it starts with `/`) is anchored with `startswith` (Suricata) or `depth` (Snort) (§15) |
 | `vc-uri-path-depth` | error | the path anchor's `depth` equals the decoded path length (autofixable) and it has no nonzero `offset` (§15). On the path anchor it replaces idsrule's `content-depth-too-short` |
 | `vc-tcp-unbounded-content` | warning | raw tcp/udp/ip content is bounded by a buffer, offset/depth or distance/within, unless the rule has `isdataat`, `bsize` or `dsize` (§18) |

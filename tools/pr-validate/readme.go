@@ -308,12 +308,6 @@ func checkFrontmatterFlags(f *entryFindings, readme string, files []string, art 
 			f.report(RuleFrontmatterFlag, readme, 0, "versionScanner is false but CheckVersion is implemented")
 		}
 	}
-	if declared, ok := art["nmapScript"].(bool); ok {
-		scripts := countSuffix(files, ".nse")
-		if declared != (scripts != 0) {
-			f.report(RuleFrontmatterFlag, readme, 0, "nmapScript is %t but the entry has %d *.nse file(s)", declared, scripts)
-		}
-	}
 }
 
 // countSuffix returns the number of names that end with suffix.

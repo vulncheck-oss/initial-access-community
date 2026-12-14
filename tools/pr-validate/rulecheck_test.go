@@ -138,6 +138,30 @@ func Test_ruleChecks(t *testing.T) {
 			mkRule(snortHeader, attemptMsg, "flow:to_server;", `content:"a"; http_uri;`, reference, classtype, sidRev, deployBoth),
 			nil, []string{"vc-flow-established"},
 		},
+		{
+			"a udp rule needs only a flow direction (#6878)", "x.snort.rule",
+			mkRule("alert udp any any -> any 69", attemptMsg, "flow:to_server;", `content:"|00 02|/"; depth:3;`, reference, classtype, sidRev, deployBoth) +
+				mkRule("alert udp any 69 -> any any", attemptMsg, "flow:to_client;", `content:"|00 04|"; depth:2;`, reference, classtype, "sid:2; rev:1;", deployBoth) +
+				mkRule("alert UDP any any -> any 69", attemptMsg, "flow:established,to_server;", `content:"|00 01|"; depth:2;`, reference, classtype, "sid:3; rev:1;", deployBoth) +
+				mkRule("alert udp any any -> any 69", attemptMsg, "flow:established;", `content:"|00 01|"; depth:2;`, reference, classtype, "sid:4; rev:1;", deployBoth),
+			nil, nil,
+		},
+		{
+			"a suricata udp rule needs only a flow direction (#6878)", "x.suricata.rule",
+			mkRule("alert udp any any -> any 69", attemptMsg, "flow:to_server;", `content:"|00 02|/"; depth:3;`, reference, classtype, sidRev, deployBoth),
+			nil, nil,
+		},
+		{
+			"a udp rule without a flow direction is reported", "x.snort.rule",
+			mkRule("alert udp any any -> any 69", attemptMsg, `content:"|00 02|/"; depth:3;`, reference, classtype, sidRev, deployBoth) +
+				mkRule("alert udp any any -> any 69", attemptMsg, "flow:stateless;", `content:"|00 02|/"; depth:3;`, reference, classtype, "sid:2; rev:1;", deployBoth),
+			nil, []string{"vc-flow-established", "vc-flow-established"},
+		},
+		{
+			"a tcp rule still needs established", "x.suricata.rule",
+			mkRule("alert tcp any any -> any 69", attemptMsg, "flow:to_server;", `content:"|00 02|/"; depth:3;`, reference, classtype, sidRev, deployBoth),
+			nil, []string{"vc-flow-established"},
+		},
 		// flowbits and success
 		{
 			"flowbits must be named vc-cve-", "x.snort.rule",
@@ -276,9 +300,9 @@ func Test_ruleChecks(t *testing.T) {
 			nil, []string{"vc-pcre-dotstar"},
 		},
 		{
-			"nocase on the method and the path", "x.suricata.rule",
+			"nocase on the method warns, on the path it does not", "x.suricata.rule",
 			vcRule(suricataHeader, `http.method; content:"GET"; nocase;`, `http.uri; content:"/a"; startswith; nocase;`),
-			nil, []string{"vc-nocase-case-sensitive", "vc-nocase-case-sensitive"},
+			nil, []string{"vc-nocase-case-sensitive"},
 		},
 		{
 			"an unanchored URI path warns", "x.suricata.rule",

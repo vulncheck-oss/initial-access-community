@@ -157,3 +157,54 @@ func Test_targetOwnedBy(t *testing.T) {
 		}
 	}
 }
+
+// lintDocker reads the compose file of every target-<cve> directory, the entry root's and each module
+// subfolder's (PR 7720: opensourcepos/target-cve-2026-142150 named an image that did not exist, and only
+// the root compose was read). A compose with no vulncheck image fails twice: the service and the file.
+func Test_lintDocker_moduleSubfolders(t *testing.T) {
+	const good = "services:\n  web:\n    image: vulncheck/widget:1.0\n    ports:\n      - \"80:80\"\n    restart: unless-stopped\n"
+	const bad = "services:\n  web:\n    image: example/gadget:1.0\n    ports:\n      - \"80:80\"\n    restart: unless-stopped\n"
+	prev := flagOffline
+	flagOffline = true
+	t.Cleanup(func() { flagOffline = prev })
+	tests := []struct {
+		name         string
+		composes     map[string]string // package ("" is the entry root) -> compose text
+		wantFailures int
+		wantLog      string
+	}{
+		{"root only", map[string]string{"": good}, 0, ""},
+		{"module subfolder, bad image", map[string]string{"": good, "gadget": bad}, 2, "gadget/target-cve-0000-0010/docker-compose.yml"},
+		{"modules only, one bad", map[string]string{"widget": good, "gadget": bad}, 2, "gadget/target-cve-0000-0010/docker-compose.yml"},
+		{"nested module, bad image", map[string]string{"a/gadget": bad}, 2, "a/gadget/target-cve-0000-0010/docker-compose.yml"},
+		{"modules only, both good", map[string]string{"widget": good, "gadget": good}, 0, ""},
+	}
+	for _, tc := range tests {
+		t.Run(tc.name, func(t *testing.T) {
+			var pkgs []string
+			for pkg := range tc.composes {
+				pkgs = append(pkgs, pkg)
+			}
+			dir := targetDockerEntry(t, targetDockerReadme("true", "true"), pkgs...)
+			for pkg, text := range tc.composes {
+				path := filepath.Join(dir, "cve-0000-0010", pkg, "target-cve-0000-0010", "docker-compose.yml")
+				if err := os.WriteFile(path, []byte(text), 0o644); err != nil {
+					t.Fatal(err)
+				}
+			}
+			if got := len(entryComposeFiles(dir, "cve-0000-0010")); got != len(tc.composes) {
+				t.Errorf("entryComposeFiles found %d compose files, want %d", got, len(tc.composes))
+			}
+			var buf bytes.Buffer
+			log.SetOutput(&buf)
+			failed := lintDocker(dir, "cve-0000-0010")
+			log.SetOutput(os.Stderr)
+			if failed != tc.wantFailures {
+				t.Errorf("lintDocker = %d failures, want %d\n%s", failed, tc.wantFailures, buf.String())
+			}
+			if tc.wantLog != "" && !strings.Contains(buf.String(), tc.wantLog) {
+				t.Errorf("log does not contain %q:\n%s", tc.wantLog, buf.String())
+			}
+		})
+	}
+}

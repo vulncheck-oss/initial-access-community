@@ -512,17 +512,40 @@ func checkClasstypeAdmin(c *ruleCheckCtx) {
 // already seen traffic for, never a stray packet. The convention is a flow
 // option carrying the established token (flow:to_server,established or
 // flow:from_server,established).
+//
+// A udp rule may instead state only a flow direction (flow:to_server). UDP has no
+// handshake, so neither engine marks a flow established until the server has
+// answered, and a rule on the first datagram, such as a TFTP WRQ, never fires
+// with established (#6878).
 func checkFlowEstablished(c *ruleCheckCtx) {
 	for _, r := range c.tree.Rules() {
-		if slices.Contains(ruleFlow(r), "established") {
-			continue
-		}
+		flow := ruleFlow(r)
 		span := r.Header.Span()
 		if o := r.Option("flow"); o != nil {
 			span = o.Span()
 		}
+		if slices.Contains(flow, "established") {
+			continue
+		}
+		if strings.EqualFold(r.Header.Proto.Lit, "udp") {
+			if !slices.ContainsFunc(flow, isFlowDirection) {
+				c.report(span, "a udp rule must state its direction in flow (flow:to_server or flow:to_client) or track an established flow")
+			}
+
+			continue
+		}
 		c.report(span, "a rule must track an established flow; add the established token to flow (flow:to_server,established)")
 	}
+}
+
+// isFlowDirection reports whether a flow token names a direction.
+func isFlowDirection(tok string) bool {
+	switch strings.ToLower(tok) {
+	case "to_server", "to_client", "from_server", "from_client":
+		return true
+	}
+
+	return false
 }
 
 // -- flowbits and success rules (skill §1, §5) -------------------------------
@@ -1151,18 +1174,12 @@ func checkPCREDotStar(c *ruleCheckCtx) {
 
 func checkNocaseCaseSensitive(c *ruleCheckCtx) {
 	for _, r := range c.tree.Rules() {
-		ps := c.payloads(r)
-		anchor := uriPathAnchor(ps)
-		for _, p := range ps {
-			m := p.hasMod("nocase")
-			if m == nil {
+		for _, p := range c.payloads(r) {
+			if p.buffer != "http.method" {
 				continue
 			}
-			switch {
-			case p.buffer == "http.method":
+			if m := p.hasMod("nocase"); m != nil {
 				c.report(m.Span(), "HTTP methods are case-sensitive; drop nocase unless the target is shown to ignore case")
-			case p == anchor:
-				c.report(m.Span(), "URI paths are case-sensitive; drop nocase unless the target is shown to ignore case")
 			}
 		}
 	}

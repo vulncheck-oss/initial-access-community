@@ -123,7 +123,6 @@ func TestLintReadme(t *testing.T) {
 		{"version scanner flag without scanner", source("if conf.Rport == 0 {\n\t\treturn exploit.Unknown\n\t}\n\n\treturn exploit.Vulnerable", "// not possible on this target\n\treturn exploit.NotImplemented"),
 			[]string{RuleFrontmatterFlag}},
 		{"version scanner not declared", readme("versionScanner: true", "versionScanner: false"), []string{RuleFrontmatterFlag, RuleReadmeSource}},
-		{"nmap flag without script", readme("nmapScript: false", "nmapScript: true"), []string{RuleFrontmatterFlag}},
 		{"either without encrypted capture", func(f map[string]string) { delete(f, "00-exploited-encrypted.pcap") }, []string{RuleEncryptedCommsPcap}},
 		{"yes without encrypted capture", func(f map[string]string) {
 			readme("targetEncryptedComms: either", "targetEncryptedComms: yes")(f)

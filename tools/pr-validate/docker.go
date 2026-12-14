@@ -4,6 +4,7 @@ import (
 	"context"
 	"errors"
 	"fmt"
+	"io/fs"
 	"log"
 	"net/http"
 	"os"
@@ -129,7 +130,8 @@ func checkPlatforms(ctx context.Context, c *PlatformChecker, uses []ImageUse, jo
 }
 
 // lintDocker runs the docker-compose policy checks for an entry whenever a
-// compose file is present under target-<cve>. It reuses the compose linter
+// compose file is present under target-<cve>: the entry root's and each module
+// subfolder's (cve-x/ofbiz/target-cve-x), see entryComposeFiles. It reuses the compose linter
 // (compose.go) for the static rules -- every image must be published under
 // docker.io/vulncheck and every service with an exposed port must set
 // restart: unless-stopped -- and,
@@ -138,18 +140,40 @@ func checkPlatforms(ctx context.Context, c *PlatformChecker, uses []ImageUse, jo
 // counted as a failure, unless the entry is a chain, in which case it is
 // downgraded to a WARN.
 func lintDocker(dir, entryID string) int {
-	composeFile := ""
-	for _, name := range composeFileNames {
-		candidate := filepath.Join(dir, entryID, dockerPrefix+entryID, name)
-		if info, err := os.Stat(candidate); err == nil && !info.IsDir() {
-			composeFile = candidate
-			break
-		}
-	}
-	if composeFile == "" {
-		return 0
+	failed := 0
+	for _, composeFile := range entryComposeFiles(dir, entryID) {
+		failed += lintComposeFile(entryID, composeFile)
 	}
 
+	return failed
+}
+
+// entryComposeFiles returns the compose file of every target-<entryID>
+// directory of the entry, at its root or in a module subfolder at any depth:
+// in each, the first of composeFileNames that exists.
+func entryComposeFiles(dir, entryID string) []string {
+	var composes []string
+	_ = filepath.WalkDir(filepath.Join(dir, entryID), func(path string, d fs.DirEntry, err error) error {
+		if err != nil || !d.IsDir() || d.Name() != dockerPrefix+entryID {
+			return nil
+		}
+		for _, name := range composeFileNames {
+			candidate := filepath.Join(path, name)
+			if info, err := os.Stat(candidate); err == nil && !info.IsDir() {
+				composes = append(composes, candidate)
+
+				break
+			}
+		}
+
+		return filepath.SkipDir
+	})
+
+	return composes
+}
+
+// lintComposeFile runs the policy checks of lintDocker on one compose file.
+func lintComposeFile(entryID, composeFile string) int {
 	data, err := os.ReadFile(composeFile)
 	if err != nil {
 		log.Printf("ERROR: %s - reading %s: %v", entryID, composeFile, err)
