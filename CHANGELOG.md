@@ -2,6 +2,14 @@
 
 Entries added to the feed, by release date. Newest first.
 
+## 2026-12-14
+
+- [CVE-2020-13945](feed/cve-2020-13945): Apache APISIX Admin API Default Token Serverless-pre-function Lua RCE
+- [CVE-2021-26295](feed/cve-2021-26295): Apache OFBiz SOAPService Unauthenticated JRMP Deserialization RCE
+- [CVE-2026-107441](feed/cve-2026-107441): Zyxel GS1900 dispatcher.cgi Parameter Value-Length Overflow Remote Code Execution
+- [CVE-2026-126755](feed/cve-2026-126755): ArangoDB URL-Encoded Underscore API Path Unauthenticated Superuser Access
+- [CVE-2026-129448](feed/cve-2026-129448): Apache Roller XML-RPC Extensions Unauthenticated Java Deserialization RCE
+
 ## 2026-12-07
 
 - [CVE-2026-109618](feed/cve-2026-109618): PHP RFC1867 Multipart Upload Progress OOM State Corruption Unauthenticated RCE
