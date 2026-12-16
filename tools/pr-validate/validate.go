@@ -303,6 +303,7 @@ func main() {
 		"CVE-2026-136547": "Chain",
 		"CVE-2018-11714":  "Chain",
 		"CVE-2015-20131":  "Chain",
+		"CVE-2002-0229":   "Chain",
 		"CVE-2019-18371":  "Chain",
 		"CVE-2017-20292":  "Chain",
 		"CVE-2023-3450":   "Chain",
@@ -310,6 +311,8 @@ func main() {
 		"CVE-2020-8863":   "Chain",
 		"CVE-2019-20213":  "Chain",
 		"CVE-2022-27642":  "Chain",
+		"CVE-2009-0815":   "Chain",
+		"CVE-2011-2506":   "Chain",
 	}
 	flag.Parse()
 

@@ -165,6 +165,19 @@ func TestLintReadme(t *testing.T) {
 		{"product without cpe", func(f map[string]string) {
 			source(`[]string{"Widget"}`, `[]string{"Widget", "Gadget"}`)(f)
 		}, []string{RuleCPEPerProduct}},
+		{"chain member declares the module's version scanner", func(f map[string]string) {
+			delete(f, testEntry+".go")
+			f["README.md"] = f["README.md"][:strings.Index(f["README.md"], "## Notes")]
+			readme("chain: []", `chain: ["CVE-0000-0001", "CVE-0000-0009"]`)(f)
+		}, nil},
+		{"chain module with a stub version scanner", func(f map[string]string) {
+			readme("chain: []", `chain: ["CVE-0000-0001", "CVE-0000-0009"]`)(f)
+			source("if conf.Rport == 0 {\n\t\treturn exploit.Unknown\n\t}\n\n\treturn exploit.Vulnerable", "return exploit.NotImplemented")(f)
+		}, []string{RuleFrontmatterFlag}},
+		{"version scanner without exploit outside a chain", func(f map[string]string) {
+			delete(f, testEntry+".go")
+			f["README.md"] = f["README.md"][:strings.Index(f["README.md"], "## Notes")]
+		}, []string{RuleFrontmatterFlag}},
 		{"readme of an entry without exploit", func(f map[string]string) {
 			delete(f, testEntry+".go")
 			f["README.md"] = f["README.md"][:strings.Index(f["README.md"], "## Notes")]

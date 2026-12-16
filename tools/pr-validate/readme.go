@@ -298,10 +298,16 @@ func checkVersionImplemented(code string) bool {
 
 // checkFrontmatterFlags compares the two flags that lintEntryFrontmatter does not: the version
 // scanner, against the body of CheckVersion, and the nmap script, against the *.nse files.
+// A chain member without its own exploit declares the scanner of the chain's module, so a true
+// flag there is a warning, as lintEntryFrontmatter treats the chain's other files.
 func checkFrontmatterFlags(f *entryFindings, readme string, files []string, art map[string]any, code string, hasSource bool) {
 	if declared, ok := art["versionScanner"].(bool); ok {
 		implemented := hasSource && checkVersionImplemented(code)
-		if declared && !implemented {
+		chain, _ := art["chain"].([]any)
+		switch {
+		case declared && !hasSource && len(chain) != 0:
+			f.note(RuleFrontmatterFlag, "versionScanner is true but the entry has no exploit source, but is in a chain")
+		case declared && !implemented:
 			f.report(RuleFrontmatterFlag, readme, 0, "versionScanner is true but CheckVersion is missing or only returns NotImplemented")
 		}
 		if !declared && implemented {

@@ -26,12 +26,26 @@ jobs:
           # Files added (A) or modified (M) in this PR.
           mapfile -t CHANGED < <(git diff --name-only --diff-filter=AM "origin/${BASE_REF}...HEAD")
 
+          # Reviewed exceptions: exact paths, each pinned to its SHA-256, so a
+          # changed file has to be reviewed and re-pinned here.
+          #   cve-2026-50494.img.gz: the crafted NTFS volume (USB stick image) the
+          #   exploit needs; building it takes a Windows-formatted reference
+          #   volume and NTFS tooling that builders do not have.
+          declare -A ALLOWED=(
+            ["feed/cve-2026-50494/cve-2026-50494.img.gz"]="aa08f05cc94798cb69e67b72d9535eda8821b7e12541971e59ba39f87eb28476"
+          )
+
           fail=0
           bad_ext=()
           bad_magic=()
 
           for f in "${CHANGED[@]}"; do
             [ -f "$f" ] || continue
+
+            if [ -n "${ALLOWED[$f]:-}" ] && [ "$(sha256sum -- "$f" | cut -d' ' -f1)" = "${ALLOWED[$f]}" ]; then
+              echo "Allowed by reviewed exception: $f"
+              continue
+            fi
 
             if echo "$f" | grep -qiE "$BAD_EXT_RE"; then
               bad_ext+=("$f")
