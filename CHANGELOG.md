@@ -2,6 +2,14 @@
 
 Entries added to the feed, by release date. Newest first.
 
+## 2026-12-21
+
+- [CVE-2019-0193](feed/cve-2019-0193): Apache Solr DataImportHandler DataConfig ScriptTransformer RCE
+- [CVE-2023-33538](feed/cve-2023-33538): TP-Link TL-WR940N and TL-WR841N WlanNetworkRpm SSID Unauthenticated Command Injection
+- [CVE-2024-10441](feed/cve-2024-10441): Synology DiskStation Manager Weblogin Plugin Environment Injection Unauthenticated Remote Code Execution
+- [CVE-2025-62593](feed/cve-2025-62593): Anyscale Ray Dashboard Jobs API Browser Guard Bypass RCE
+- [CVE-2026-102895](feed/cve-2026-102895): GPUStack X-GPUStack-Real-IP Loopback Authentication Bypass to Custom Backend RCE
+
 ## 2026-12-14
 
 - [CVE-2020-13945](feed/cve-2020-13945): Apache APISIX Admin API Default Token Serverless-pre-function Lua RCE
