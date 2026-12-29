@@ -2,6 +2,14 @@
 
 Entries added to the feed, by release date. Newest first.
 
+## 2026-12-28
+
+- [CVE-2021-26828](feed/cve-2021-26828): ScadaBR View Editor Background Image Authenticated JSP Upload RCE
+- [CVE-2025-31125](feed/cve-2025-31125): Vite Dev Server Raw and Inline Query Access Check Bypass File Read
+- [CVE-2026-120705](feed/cve-2026-120705): OSGeo GeoServer WFS GetFeatureById Stored Query XInclude Injection File Read
+- [CVE-2026-133637](feed/cve-2026-133637): Apache Struts Bean Validation Message OGNL Injection RCE
+- [CVE-2026-71320](feed/cve-2026-71320): Nuxt Server Island Props Template Injection to Unauthenticated RCE
+
 ## 2026-12-21
 
 - [CVE-2019-0193](feed/cve-2019-0193): Apache Solr DataImportHandler DataConfig ScriptTransformer RCE
